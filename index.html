@@ -114,6 +114,7 @@
         input[type="text"],
         input[type="password"],
         input[type="file"],
+        input[type="date"],
         select {
             width: 100%;
             padding: 12px 15px;
@@ -127,6 +128,7 @@
         [data-theme="dark"] input[type="text"],
         [data-theme="dark"] input[type="password"],
         [data-theme="dark"] input[type="file"],
+        [data-theme="dark"] input[type="date"],
         [data-theme="dark"] select {
             background-color: #4a5568;
             border-color: #4a5568;
@@ -135,6 +137,7 @@
 
         input[type="text"]:focus,
         input[type="password"]:focus,
+        input[type="date"]:focus,
         select:focus {
             border-color: var(--primary-color);
             box-shadow: 0 0 0 3px rgba(78, 115, 223, 0.2);
@@ -601,6 +604,27 @@
             flex: 1;
         }
 
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--secondary-color);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            font-size: 20px;
+        }
+
+        .empty-state p {
+            margin-bottom: 20px;
+        }
+
         @media (max-width: 768px) {
             .filters {
                 flex-direction: column;
@@ -687,6 +711,16 @@
         .highlight {
             animation: highlight 1.5s ease-out;
         }
+
+        /* Estilos para el botón de carga de ejemplo */
+        .example-data-btn {
+            background-color: var(--info-color);
+            margin-top: 10px;
+        }
+
+        .example-data-btn:hover {
+            background-color: #2c9faf;
+        }
     </style>
 </head>
 <body>
@@ -765,6 +799,7 @@
                         <input type="file" id="json-file" accept=".json" aria-label="Seleccionar archivo JSON">
                     </div>
                     <button id="upload-btn"><i class="fas fa-cloud-upload-alt"></i> Cargar Datos de Equipos</button>
+                    <button id="load-example-btn" class="example-data-btn"><i class="fas fa-database"></i> Cargar Datos de Ejemplo</button>
                 </div>
                 
                 <div id="upload-success" class="notification success hidden">
@@ -788,6 +823,9 @@
                         <select id="filter-type" aria-label="Filtrar por tipo de equipo">
                             <option value="">Todos los tipos</option>
                             <option value="Portátil">Portátil</option>
+                            <option value="Tablet">Tablet</option>
+                            <option value="Celular">Celular</option>
+                            <option value="Otro">Otro</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -795,6 +833,8 @@
                         <select id="filter-sede" aria-label="Filtrar por sede">
                             <option value="">Todas las sedes</option>
                             <option value="Principal">Principal</option>
+                            <option value="Secundaria">Secundaria</option>
+                            <option value="Otra">Otra</option>
                         </select>
                     </div>
                     <div class="filter-group">
@@ -862,28 +902,39 @@
             <div id="charts-tab" class="tab-content" role="tabpanel">
                 <h3><i class="fas fa-chart-pie"></i> Visualización de Datos de Equipos</h3>
                 
-                <div class="filters">
-                    <div class="filter-group">
-                        <label for="chart-type">Tipo de Gráfica:</label>
-                        <select id="chart-type">
-                            <option value="bar">Barras</option>
-                            <option value="pie">Pastel</option>
-                            <option value="doughnut">Dona</option>
-                            <option value="line">Línea</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label for="chart-data">Datos a Mostrar:</label>
-                        <select id="chart-data">
-                            <option value="tipo">Por Tipo</option>
-                            <option value="sede">Por Sede</option>
-                            <option value="marca">Por Marca</option>
-                        </select>
-                    </div>
+                <div class="empty-state" id="charts-empty">
+                    <i class="fas fa-chart-pie"></i>
+                    <h3>No hay datos para mostrar</h3>
+                    <p>Carga datos de equipos para ver las gráficas</p>
+                    <button class="btn-secondary" onclick="switchTab('upload')">
+                        <i class="fas fa-upload"></i> Ir a Cargar Datos
+                    </button>
                 </div>
                 
-                <div class="chart-container">
-                    <canvas id="equipos-chart"></canvas>
+                <div id="charts-content" class="hidden">
+                    <div class="filters">
+                        <div class="filter-group">
+                            <label for="chart-type">Tipo de Gráfica:</label>
+                            <select id="chart-type">
+                                <option value="bar">Barras</option>
+                                <option value="pie">Pastel</option>
+                                <option value="doughnut">Dona</option>
+                                <option value="line">Línea</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="chart-data">Datos a Mostrar:</label>
+                            <select id="chart-data">
+                                <option value="tipo">Por Tipo</option>
+                                <option value="sede">Por Sede</option>
+                                <option value="marca">Por Marca</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="equipos-chart"></canvas>
+                    </div>
                 </div>
             </div>
             
@@ -982,52 +1033,6 @@
     </div>
 
     <script>
-        // Datos de ejemplo para demostración basados en el archivo proporcionado
-        const sampleData = [
-            {
-                "id": 1,
-                "tipo": "Portátil",
-                "marca": "HP",
-                "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
-                "serial_ot": "22200974",
-                "fecha_ingreso": "2025-08-08",
-                "sede": "Principal",
-                "docente": "ING. FREDY OSWALDO COCONUBO",
-                "observaciones": "Dar de baja , el equipo se encuentra en la intitucion educativa",
-                "cronograma": null
-            },
-            {
-                "id": 2,
-                "tipo": "Portátil",
-                "marca": "HP",
-                "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
-                "serial_ot": "22200975",
-                "fecha_ingreso": "2025-08-08",
-                "sede": "Principal",
-                "docente": "ING. FREDY OSWALDO COCONUBO",
-                "observaciones": "",
-                "cronograma": null
-            },
-            {
-                "id": 3,
-                "tipo": "Portátil",
-                "marca": "HP",
-                "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
-                "serial_ot": "22200463",
-                "fecha_ingreso": "2025-08-08",
-                "sede": "Principal",
-                "docente": "ING. FREDY OSWALDO COCONUBO",
-                "observaciones": "",
-                "cronograma": null
-            }
-        ];
-        
-        const sampleHistory = [
-            { date: "2023-05-19 14:30", file: "EQUIPOS COL.json", user: "admin", records: 3 },
-            { date: "2023-05-18 10:15", file: "equipos_nuevos.json", user: "invitado", records: 5 },
-            { date: "2023-05-15 09:45", file: "inventario_tecnologico.json", user: "admin", records: 12 }
-        ];
-        
         // Elementos del DOM
         const authSection = document.getElementById('auth-section');
         const dashboard = document.getElementById('dashboard');
@@ -1038,6 +1043,7 @@
         const userRole = document.getElementById('user-role');
         const adminControls = document.getElementById('admin-controls');
         const uploadBtn = document.getElementById('upload-btn');
+        const loadExampleBtn = document.getElementById('load-example-btn');
         const jsonFileInput = document.getElementById('json-file');
         const uploadSuccess = document.getElementById('upload-success');
         const uploadError = document.getElementById('upload-error');
@@ -1061,6 +1067,8 @@
         const chartType = document.getElementById('chart-type');
         const chartDataSelect = document.getElementById('chart-data');
         const pagination = document.getElementById('pagination');
+        const chartsEmpty = document.getElementById('charts-empty');
+        const chartsContent = document.getElementById('charts-content');
         
         // Elementos de estadísticas
         const totalEquipos = document.getElementById('total-equipos');
@@ -1078,6 +1086,7 @@
         let sortColumn = null;
         let sortDirection = 'asc';
         let editingEquipmentId = null;
+        let historyData = [];
         
         // Inicialización
         document.addEventListener('DOMContentLoaded', function() {
@@ -1088,19 +1097,21 @@
                 themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
             }
             
-            // Cargar datos de ejemplo
-            equiposData = [...sampleData];
-            filteredData = [...equiposData];
+            // Inicializar con datos vacíos
+            equiposData = [];
+            filteredData = [];
+            historyData = [];
             renderDataTable();
-            renderHistoryTable(sampleHistory);
+            renderHistoryTable();
             updateStats();
-            initChart();
+            updateChartsVisibility();
             
             // Configurar event listeners
             loginBtn.addEventListener('click', handleLogin);
             guestBtn.addEventListener('click', handleGuestLogin);
             logoutBtn.addEventListener('click', handleLogout);
             uploadBtn.addEventListener('click', handleFileUpload);
+            loadExampleBtn.addEventListener('click', loadExampleData);
             clearDataBtn.addEventListener('click', clearAllData);
             exportDataBtn.addEventListener('click', exportData);
             addEquipmentBtn.addEventListener('click', showAddEquipmentModal);
@@ -1133,7 +1144,10 @@
                     
                     // Actualizar gráficas y estadísticas cuando se cambia a esas pestañas
                     if (tabId === 'charts') {
-                        initChart();
+                        updateChartsVisibility();
+                        if (equiposData.length > 0) {
+                            initChart();
+                        }
                     } else if (tabId === 'stats') {
                         updateStats();
                     }
@@ -1282,8 +1296,8 @@
                     // Procesar datos
                     equiposData = [...equiposData, ...processedData];
                     applyFilters();
-                    initChart();
                     updateStats();
+                    updateChartsVisibility();
                     
                     // Añadir al historial
                     addToHistory(file.name, processedData.length);
@@ -1305,6 +1319,83 @@
             };
             
             reader.readAsText(file);
+        }
+        
+        function loadExampleData() {
+            // Datos de ejemplo para demostración
+            const exampleData = [
+                {
+                    "id": 1,
+                    "tipo": "Portátil",
+                    "marca": "HP",
+                    "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
+                    "serial_ot": "22200974",
+                    "fecha_ingreso": "2025-08-08",
+                    "sede": "Principal",
+                    "docente": "ING. FREDY OSWALDO COCONUBO",
+                    "observaciones": "Dar de baja , el equipo se encuentra en la intitucion educativa",
+                    "cronograma": null
+                },
+                {
+                    "id": 2,
+                    "tipo": "Portátil",
+                    "marca": "HP",
+                    "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
+                    "serial_ot": "22200975",
+                    "fecha_ingreso": "2025-08-08",
+                    "sede": "Principal",
+                    "docente": "ING. FREDY OSWALDO COCONUBO",
+                    "observaciones": "",
+                    "cronograma": null
+                },
+                {
+                    "id": 3,
+                    "tipo": "Portátil",
+                    "marca": "HP",
+                    "procesador": "1 Celeron Integrado Multi- Nucleo 1.9 GHz",
+                    "serial_ot": "22200463",
+                    "fecha_ingreso": "2025-08-08",
+                    "sede": "Principal",
+                    "docente": "ING. FREDY OSWALDO COCONUBO",
+                    "observaciones": "",
+                    "cronograma": null
+                },
+                {
+                    "id": 4,
+                    "tipo": "Tablet",
+                    "marca": "Samsung",
+                    "procesador": "Octa-core 2.3 GHz",
+                    "serial_ot": "SAM123456",
+                    "fecha_ingreso": "2023-10-15",
+                    "sede": "Secundaria",
+                    "docente": "LIC. MARÍA GONZÁLEZ",
+                    "observaciones": "Necesita funda",
+                    "cronograma": null
+                },
+                {
+                    "id": 5,
+                    "tipo": "Celular",
+                    "marca": "Xiaomi",
+                    "procesador": "Snapdragon 865",
+                    "serial_ot": "XIA789012",
+                    "fecha_ingreso": "2023-11-20",
+                    "sede": "Principal",
+                    "docente": "DR. JUAN PÉREZ",
+                    "observaciones": "Para uso administrativo",
+                    "cronograma": null
+                }
+            ];
+            
+            // Procesar datos
+            equiposData = [...equiposData, ...exampleData];
+            applyFilters();
+            updateStats();
+            updateChartsVisibility();
+            
+            // Añadir al historial
+            addToHistory("datos_ejemplo.json", exampleData.length);
+            
+            showNotification('Datos de ejemplo cargados exitosamente.', 'success');
         }
         
         function renderDataTable() {
@@ -1436,10 +1527,17 @@
             renderDataTable();
         }
         
-        function renderHistoryTable(history) {
+        function renderHistoryTable() {
             historyTableBody.innerHTML = '';
             
-            history.forEach(item => {
+            if (historyData.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="4" style="text-align: center;">No hay registros en el historial</td>`;
+                historyTableBody.appendChild(row);
+                return;
+            }
+            
+            historyData.forEach(item => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
                     <td>${item.date}</td>
@@ -1463,8 +1561,18 @@
             };
             
             // Aquí normalmente se guardaría en una base de datos
-            sampleHistory.unshift(historyItem);
-            renderHistoryTable(sampleHistory);
+            historyData.unshift(historyItem);
+            renderHistoryTable();
+        }
+        
+        function updateChartsVisibility() {
+            if (equiposData.length === 0) {
+                chartsEmpty.classList.remove('hidden');
+                chartsContent.classList.add('hidden');
+            } else {
+                chartsEmpty.classList.add('hidden');
+                chartsContent.classList.remove('hidden');
+            }
         }
         
         function initChart() {
@@ -1573,12 +1681,18 @@
                 
                 // Actualizar estadísticas
                 updateStats();
+                updateChartsVisibility();
                 
                 showNotification('Todos los datos han sido eliminados.', 'info');
             }
         }
         
         function exportData() {
+            if (equiposData.length === 0) {
+                showNotification('No hay datos para exportar.', 'warning');
+                return;
+            }
+            
             // Crear un blob con los datos
             const dataStr = JSON.stringify(equiposData, null, 2);
             const dataBlob = new Blob([dataStr], { type: 'application/json' });
@@ -1740,8 +1854,8 @@
             if (confirm('¿Estás seguro de que quieres eliminar este equipo?')) {
                 equiposData = equiposData.filter(item => item.id !== id);
                 applyFilters();
-                initChart();
                 updateStats();
+                updateChartsVisibility();
                 showNotification('Equipo eliminado correctamente.', 'success');
             }
         }
@@ -1796,8 +1910,8 @@
             }
             
             applyFilters();
-            initChart();
             updateStats();
+            updateChartsVisibility();
             closeModal();
         }
         
